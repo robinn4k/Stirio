@@ -6,6 +6,7 @@
 // Outputs:
 //   icon_ios.png      (256×256, opaque square; iOS applies its own mask)
 //   og-image.png      (1200×630, Open Graph share card)
+//   ios-assets/AppIcon-1024.png (1024×1024, opaque; iOS app icon for the Capacitor build)
 
 import { Resvg } from '@resvg/resvg-js';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -37,4 +38,5 @@ const rasterize = (svgPath, outPath, { width, stripRoundedCorners = false } = {}
 console.log('Rasterizing Stirio brand assets…');
 rasterize('icon_pwa.svg', 'icon_ios.png', { width: 256, stripRoundedCorners: true });
 rasterize('og-image.svg', 'og-image.png');
+rasterize('icon_pwa.svg', 'ios-assets/AppIcon-1024.png', { width: 1024, stripRoundedCorners: true });
 console.log('Done.');

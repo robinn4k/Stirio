@@ -25,3 +25,8 @@ tools/ai-content/reports/*
 # scripts/ for content review; not part of the app build or test suite.
 tmp/
 scripts/audit-wiki.mjs
+
+# Capacitor iOS: www/ is built by scripts/build-www.mjs and ios/ is generated
+# in CI by `npx cap add ios` (see .github/workflows/build-ios.yml).
+www/
+ios/

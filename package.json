@@ -4,10 +4,17 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "build:icons": "node scripts/build-icons.mjs"
+    "build:icons": "node scripts/build-icons.mjs",
+    "build:www": "node scripts/build-www.mjs",
+    "ios:sync": "npm run build:www && npx cap sync ios"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.2",
     "@resvg/resvg-js": "^2.6.2",
     "vitest": "^2.0.0"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.6.2",
+    "@capacitor/ios": "8.6.2"
   }
 }
