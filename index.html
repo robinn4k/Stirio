@@ -67,7 +67,7 @@
   <script src="vendor/babel-standalone-7.26.4.min.js"></script>
 
   <!-- App version — kept in sync with STATIC_CACHE_VERSION in sw.js -->
-  <script>window.STIRIO_VERSION = '12.52';</script>
+  <script>window.STIRIO_VERSION = '12.53';</script>
 
   <!-- Google Identity Services — modern Google sign-in flow (no 3P cookies needed).
        Loaded async; auth.js polls for window.google.accounts.id before using it. -->
@@ -179,7 +179,10 @@
 
   <!-- Service worker registration + auto-reload on new version -->
   <script>
-    if ('serviceWorker' in navigator) {
+    // Inside the Capacitor iOS app (capacitor:// scheme) all files ship in the
+    // app bundle and WKWebView doesn't support service workers there, so skip it.
+    const isNativeApp = location.protocol === 'capacitor:' || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    if ('serviceWorker' in navigator && !isNativeApp) {
       // When the active SW changes (new version claimed the page), reload
       // once so the page uses the new assets instead of a mix of old/new.
       // Guarded to avoid infinite reload loops.

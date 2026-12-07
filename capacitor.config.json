@@ -1,0 +1,10 @@
+{
+  "appId": "app.stirio.ios",
+  "appName": "Stirio",
+  "webDir": "www",
+  "backgroundColor": "#14100c",
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}

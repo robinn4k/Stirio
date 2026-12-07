@@ -265,6 +265,16 @@ reached (after onboarding) opens the target:
 Example for a Reel: `https://<host>/?ref=ig&c=quiz-negroni`. Unknown `c`
 values are still recorded for attribution.
 
+## iOS app (Capacitor)
+
+`capacitor.config.json` + `scripts/build-www.mjs` (`npm run build:www` → `www/`)
+wrap the PWA as a native iOS app. `ios/` and `www/` are gitignored:
+`.github/workflows/build-ios.yml` regenerates the Xcode project on a macOS
+runner (`npx cap add ios`, SPM), applies `ios-assets/` (icon, splash), and
+uploads an unsigned `.ipa` artifact to sideload with SideStore/Sideloadly.
+The service worker is skipped when running inside the native shell. Install
+guide: `docs/ios-sin-mac.md`.
+
 ## Admin console
 
 Reachable from **Perfil → Cuenta → "🔧 Consola admin"** when the signed-in

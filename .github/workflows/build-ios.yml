@@ -1,0 +1,106 @@
+name: Build iOS IPA (unsigned)
+
+# Builds the Capacitor iOS app on a macOS runner and uploads an UNSIGNED .ipa
+# as a workflow artifact. Sign + install it on an iPhone with SideStore,
+# AltStore or Sideloadly (free Apple ID: re-sign every 7 days). See
+# docs/ios-sin-mac.md.
+#
+# The ios/ Xcode project is not committed: it is generated here with
+# `npx cap add ios` (Swift Package Manager, no CocoaPods), then branded with
+# the icon/splash from ios-assets/.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - 'index.html'
+      - 'js/**'
+      - 'css/**'
+      - 'i18n/**'
+      - 'fonts/**'
+      - 'vendor/**'
+      - 'ios-assets/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'scripts/build-www.mjs'
+      - '.github/workflows/build-ios.yml'
+
+concurrency:
+  group: build-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Bundle web app into www/
+        run: npm run build:www
+
+      - name: Generate iOS project
+        run: npx cap add ios
+
+      - name: Brand icon, splash and Info.plist
+        run: |
+          set -euo pipefail
+          ASSETS=ios/App/App/Assets.xcassets
+          cp ios-assets/AppIcon-1024.png "$ASSETS/AppIcon.appiconset/AppIcon-512@2x.png"
+          for f in "$ASSETS"/Splash.imageset/splash-2732x2732*.png; do
+            cp ios-assets/splash-2732x2732.png "$f"
+          done
+          PLIST=ios/App/App/Info.plist
+          VERSION=$(node -p "require('./version.json').version")
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Stirio" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" || true
+          # Marketing version = app version (12.52); build number = CI run number.
+          sed -i '' -E "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = ${VERSION};/g; s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = ${GITHUB_RUN_NUMBER};/g" ios/App/App.xcodeproj/project.pbxproj
+
+      - name: Sync web assets into the iOS project
+        run: npx cap sync ios
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build (Release, no code signing)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            | tail -n 60
+
+      - name: Package unsigned .ipa
+        run: |
+          set -euo pipefail
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
+          test -n "$APP"
+          VERSION=$(node -p "require('./version.json').version")
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry "Stirio-${VERSION}-unsigned.ipa" Payload
+          ls -lh *.ipa
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Stirio-ios-unsigned-ipa
+          path: '*.ipa'
+          retention-days: 30
